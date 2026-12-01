@@ -72,4 +72,40 @@
 	
 	</ItemGroup>
 
+	<!-- Stratagem data updater: runs before every local build. -->
+	<PropertyGroup>
+		<StratagemUpdater>$(MSBuildProjectDirectory)\..\tools\update-stratagems-build.cmd</StratagemUpdater>
+		<_StratagemUpdateMarker>$(MSBuildProjectDirectory)\obj\.stratagem-update</_StratagemUpdateMarker>
+		<_StratagemUpdateLastTicks Condition="Exists('$(_StratagemUpdateMarker)')">$([System.IO.File]::GetLastWriteTime('$(_StratagemUpdateMarker)').Ticks)</_StratagemUpdateLastTicks>
+		<_StratagemUpdateLastTicks Condition="'$(_StratagemUpdateLastTicks)' == ''">0</_StratagemUpdateLastTicks>
+		<_StratagemUpdateCutoffTicks>$([System.DateTime]::Now.AddMinutes(-2).Ticks)</_StratagemUpdateCutoffTicks>
+	</PropertyGroup>
+
+	<Target Name="UpdateStratagemDataOuter"
+	        BeforeTargets="DispatchToInnerBuilds"
+	        Condition="'$(IsCrossTargetingBuild)' == 'true' and '$(SkipStratagemUpdate)' != 'true' and '$(DesignTimeBuild)' != 'true' and Exists('$(StratagemUpdater)') and '$(_StratagemUpdateLastTicks)' &lt; '$(_StratagemUpdateCutoffTicks)'">
+		<MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
+		<Touch Files="$(_StratagemUpdateMarker)" AlwaysCreate="true" />
+		<Exec Command="&quot;$(StratagemUpdater)&quot;"
+		      ContinueOnError="true"
+		      StandardOutputImportance="low"
+		      StandardErrorImportance="high" />
+	</Target>
+
+	<Target Name="UpdateStratagemDataInner"
+	        BeforeTargets="PrepareForBuild"
+	        Condition="'$(IsCrossTargetingBuild)' != 'true' and '$(SkipStratagemUpdate)' != 'true' and '$(DesignTimeBuild)' != 'true' and Exists('$(StratagemUpdater)') and '$(_StratagemUpdateLastTicks)' &lt; '$(_StratagemUpdateCutoffTicks)'">
+		<MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
+		<Touch Files="$(_StratagemUpdateMarker)" AlwaysCreate="true" />
+		<Exec Command="&quot;$(StratagemUpdater)&quot;"
+		      ContinueOnError="true"
+		      StandardOutputImportance="low"
+		      StandardErrorImportance="high" />
+		<ItemGroup>
+			<MauiAsset Include="Resources\Raw\icons\*.svg"
+			           Exclude="@(MauiAsset)"
+			           LogicalName="icons\%(Filename)%(Extension)" />
+		</ItemGroup>
+	</Target>
+
 </Project>

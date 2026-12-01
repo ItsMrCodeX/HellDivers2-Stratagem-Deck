@@ -104,6 +104,7 @@ HellDivers2-Stratagem-Deck/
 │   └── Resources/Raw/
 │       ├── stratagems.json            # 119 stratagems with keys and short names
 │       └── icons/                     # SVG icons
+├── tools/                             # wiki updater, runs before mobile builds
 ├── README.md
 └── .gitignore
 ```
@@ -113,6 +114,6 @@ HellDivers2-Stratagem-Deck/
 - The server and your phone need to be on the same local network.
 - Windows Firewall may block UDP port 12345, so allow it on first run.
 - For the best QR scanning, maximize the console window and use good lighting.
-- Stratagem data is embedded in the app. Update stratagems.json and the icons folder when the game adds new ones.
+- Stratagem data is embedded in the app. The mobile build updates `stratagems.json` and the SVG icons from the wiki before compiling. Pass `-p:SkipStratagemUpdate=true` to build offline.
 - Icons are decoded once and stored in the app data folder, so they only disappear when you uninstall the app or clear its data.
 - While the Ctrl toggle is on, the server releases Ctrl when you close the pad, send the app to the background or go 60 seconds without inputs.
