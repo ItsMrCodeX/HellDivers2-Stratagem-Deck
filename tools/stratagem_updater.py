@@ -3,11 +3,12 @@
 Keeps the Stratagem Deck data in sync with helldivers.wiki.gg.
 
 What it does:
-  - Reads the stratagem table from the wiki: name, section, code and icon.
-  - Adds new stratagems to stratagems.json with a short name.
+  - Finds stratagems across the wiki table, the navbox and Category:Stratagems.
+  - Adds the missing ones to stratagems.json with their code and short name.
   - Fixes codes that changed.
   - Downloads missing SVGs and icons the wiki replaced.
   - Updates the stratagem count in the README.
+  - Reports pages that do not have a code or icon yet.
 
 The script lives in tools/ and only writes when it runs without --check.
 
@@ -35,10 +36,11 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 from urllib.request import Request, urlopen
 
 WIKI_URL = "https://helldivers.wiki.gg/wiki/Stratagems"
+CATEGORY_URL = "https://helldivers.wiki.gg/wiki/Category:Stratagems"
 WIKI_BASE = "https://helldivers.wiki.gg"
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -68,6 +70,28 @@ ARROW_RE = re.compile(r"Stratagem Arrow (Down|Up|Left|Right)\.svg", re.I)
 LINK_TITLE_RE = re.compile(r"<a\b[^>]*\btitle=\"([^\"]+)\"", re.I)
 IMG_SRC_RE = re.compile(r"<img\b[^>]*\bsrc=\"([^\"]+)\"", re.I)
 README_COUNT_RE = re.compile(r"(#\s*)(\d+)(\s+stratagems with keys and short names)")
+
+NAVBOX_CATEGORY = {
+    "Support Weapons": "Supply: Support Weapons",
+    "Orbital": "Offensive: Orbital",
+    "Eagle": "Offensive: Eagle",
+    "Emplacement": "Defensive",
+    "Sentry": "Defensive",
+    "Backpack": "Supply: Backpacks",
+    "Vehicle": "Supply: Vehicles",
+    "Mission": "Mission",
+}
+
+PAGE_CATEGORY = {
+    "Support Weapon Stratagems": "Supply: Support Weapons",
+    "Orbital Stratagems": "Offensive: Orbital",
+    "Eagle Stratagems": "Offensive: Eagle",
+    "Emplacement Stratagems": "Defensive",
+    "Sentry Stratagems": "Defensive",
+    "Backpack Stratagems": "Supply: Backpacks",
+    "Vehicle Stratagems": "Supply: Vehicles",
+    "Mission Stratagems": "Mission",
+}
 
 
 @dataclass
@@ -121,6 +145,15 @@ def clean_text(fragment: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def skip_name(name: str) -> bool:
+    """Leaves out namespaces, joke pages and disambiguation pages."""
+    return (
+        ":" in name
+        or name.startswith("April Fools/")
+        or name.endswith("(disambiguation)")
+    )
+
+
 def parse_wiki(page: str) -> tuple[list[WikiStratagem], list[str]]:
     warnings: list[str] = []
     items: list[WikiStratagem] = []
@@ -144,7 +177,7 @@ def parse_wiki(page: str) -> tuple[list[WikiStratagem], list[str]]:
             link = LINK_TITLE_RE.search(cells[1])
             name = html_lib.unescape(link.group(1)) if link else clean_text(cells[1])
             name = name.replace("\xa0", " ").strip()
-            if not name:
+            if not name or skip_name(name):
                 continue
 
             keys = " ".join(
@@ -164,6 +197,86 @@ def parse_wiki(page: str) -> tuple[list[WikiStratagem], list[str]]:
             "it may be down for maintenance or the layout may have changed"
         )
     return items, warnings
+
+
+def parse_navbox(page: str) -> list[WikiStratagem]:
+    """Reads the full stratagem navbox, including pages not in the table."""
+    start = page.find("ranger-section mw-collapsible-content")
+    if start == -1:
+        return []
+
+    items: list[WikiStratagem] = []
+    seen: set[str] = set()
+
+    for chunk in page[start:].split('<div class="ranger-row">')[1:]:
+        head, separator, body = chunk.partition('<div class="ranger-listbox">')
+        if not separator:
+            continue
+
+        group = re.search(r'<div class="ranger-group[^"]*">(.*?)</div>', head, re.S)
+        section = clean_text(group.group(1)) if group else ""
+        category = NAVBOX_CATEGORY.get(section)
+        if not category:
+            continue
+
+        for match in re.finditer(r'<a [^>]*title="([^"]+)"[^>]*>', body):
+            name = html_lib.unescape(match.group(1)).replace("\xa0", " ").strip()
+            if not name or skip_name(name) or name in seen:
+                continue
+            seen.add(name)
+            items.append(WikiStratagem(name, section, category, "", None))
+
+    return items
+
+
+def parse_category(page: str) -> list[str]:
+    """Reads every page listed in Category:Stratagems."""
+    start = page.find('id="mw-pages"')
+    if start == -1:
+        return []
+
+    names: list[str] = []
+    for match in re.finditer(r'<a href="/wiki/[^"]+" title="([^"]+)"', page[start:]):
+        name = html_lib.unescape(match.group(1)).replace("\xa0", " ").strip()
+        if not name or skip_name(name) or name in names:
+            continue
+        names.append(name)
+    return names
+
+
+def parse_page(page: str) -> tuple[str, str | None, str | None]:
+    """Reads the code, icon and category from a single stratagem page."""
+    marker = page.find("Stratagem Code")
+    keys = ""
+    if marker != -1:
+        keys = " ".join(
+            arrow.lower()
+            for arrow in ARROW_RE.findall(page[marker:marker + 5000])
+        )
+
+    # The navbox repeats every icon at the bottom; ignore that part.
+    article = page.split("ranger-section", 1)[0]
+    icon_url = None
+    for match in IMG_SRC_RE.finditer(article):
+        src = html_lib.unescape(match.group(1))
+        if "Stratagem_Arrow" in src:
+            continue
+        if "Stratagem_Icon" in src or "Stratagem_Fallback_Icon" in src:
+            icon_url = urljoin(WIKI_BASE, src)
+            break
+
+    category = None
+    for match in re.finditer(r"Category:([A-Za-z_ ]+Stratagems)", page):
+        name = match.group(1).replace("_", " ")
+        if name in PAGE_CATEGORY:
+            category = PAGE_CATEGORY[name]
+            break
+
+    return keys, icon_url, category
+
+
+def page_url(name: str) -> str:
+    return f"{WIKI_BASE}/wiki/{quote(name.replace(' ', '_'), safe='/()')}"
 
 
 # ---------------------------------------------------------------------------
@@ -235,20 +348,28 @@ def atomic_write(path: Path, content: bytes) -> None:
     os.replace(temp, path)
 
 
-def load_manifest(path: Path) -> dict[str, str]:
+def load_state(path: Path) -> tuple[dict[str, str], set[str]]:
     if not path.exists():
-        return {}
+        return {}, set()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         icons = data.get("icons", {})
-        return icons if isinstance(icons, dict) else {}
+        ignored = data.get("ignored_pages", [])
+        return (
+            icons if isinstance(icons, dict) else {},
+            set(ignored) if isinstance(ignored, list) else set(),
+        )
     except Exception:
-        return {}
+        return {}, set()
 
 
-def save_manifest(path: Path, icons: dict[str, str]) -> None:
+def save_state(path: Path, icons: dict[str, str], ignored: set[str]) -> None:
     payload = json.dumps(
-        {"version": 1, "icons": dict(sorted(icons.items()))},
+        {
+            "version": 1,
+            "icons": dict(sorted(icons.items())),
+            "ignored_pages": sorted(ignored),
+        },
         indent=2,
         ensure_ascii=False,
     ) + "\n"
@@ -341,7 +462,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--manifest",
         default=str(DEFAULT_MANIFEST),
-        help=f"record of downloaded icons, default: {DEFAULT_MANIFEST}",
+        help=f"state file for icons and checked pages, default: {DEFAULT_MANIFEST}",
     )
     parser.add_argument(
         "--delay",
@@ -381,31 +502,114 @@ def main(argv: list[str] | None = None) -> int:
         data = json.loads(raw_json)
         page = fetch_bytes(WIKI_URL).decode("utf-8", errors="replace")
         rows, warnings = parse_wiki(page)
-        wiki, duplicate_warnings = resolve_duplicates(rows, data)
+        table_items, duplicate_warnings = resolve_duplicates(rows, data)
         warnings.extend(duplicate_warnings)
+        navbox_items = parse_navbox(page)
+        category_page = fetch_bytes(CATEGORY_URL).decode("utf-8", errors="replace")
+        category_names = parse_category(category_page)
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    sections = len({item.section for item in wiki})
-    print(f"Wiki: {len(wiki)} stratagems across {sections} sections")
-
-    manifest = load_manifest(manifest_path)
+    manifest, ignored_pages = load_state(manifest_path)
     new_items: list[WikiStratagem] = []
     code_changes: list[tuple[str, str, str]] = []
     icon_downloads: list[str] = []
     icon_errors: list[str] = []
     category_changes: list[tuple[str, str, str]] = []
+    not_ready: list[tuple[str, str]] = []
 
     existing_names = {name for items in data.values() for name in items}
+    table_names = {item.name for item in table_items}
+    navbox_names = {item.name for item in navbox_items}
 
-    if len(wiki) < len(existing_names) * 0.75:
+    ready_table = [item for item in table_items if item.keys]
+    ready_table_names = {item.name for item in ready_table}
+
+    if len(table_items) < len(existing_names) * 0.75:
         print(
-            f"Error: the wiki returned {len(wiki)} stratagems while the app has "
-            f"{len(existing_names)}; stopping before the data is left half done.",
+            f"Error: the wiki table returned {len(table_items)} stratagems while "
+            f"the app has {len(existing_names)}; stopping before the data is left "
+            "half done.",
             file=sys.stderr,
         )
         return 1
+
+    if len(category_names) < len(existing_names) * 0.75:
+        print(
+            f"Error: the category returned {len(category_names)} pages while the "
+            f"app has {len(existing_names)}; stopping before the data is left "
+            "half done.",
+            file=sys.stderr,
+        )
+        return 1
+
+    page_cache: dict[str, tuple[str, str | None, str | None]] = {}
+
+    def inspect_page(name: str) -> tuple[str, str | None, str | None]:
+        if name not in page_cache:
+            html = fetch_bytes(page_url(name)).decode("utf-8", errors="replace")
+            page_cache[name] = parse_page(html)
+        return page_cache[name]
+
+    extra_items: list[WikiStratagem] = []
+
+    candidates = list(navbox_items)
+    for item in table_items:
+        if not item.keys and item.name not in navbox_names:
+            candidates.append(item)
+
+    # Pages in the navbox or the table that still need a code.
+    for item in candidates:
+        if item.name in ready_table_names or item.name in existing_names:
+            continue
+        try:
+            keys, icon_url, category = inspect_page(item.name)
+        except Exception as exc:
+            not_ready.append((item.name, f"could not read the page: {exc}"))
+            continue
+        if not keys:
+            not_ready.append((item.name, "no code on the wiki page"))
+            continue
+        extra_items.append(
+            WikiStratagem(
+                item.name,
+                item.section,
+                category or item.category,
+                keys,
+                icon_url,
+            )
+        )
+        if args.delay > 0:
+            time.sleep(args.delay)
+
+    # Pages in the category that neither the table nor the navbox lists.
+    for name in category_names:
+        if name in table_names or name in navbox_names or name in existing_names:
+            continue
+        if name in ignored_pages:
+            continue
+        try:
+            keys, icon_url, category = inspect_page(name)
+        except Exception as exc:
+            not_ready.append((name, f"could not read the page: {exc}"))
+            continue
+        if not category:
+            ignored_pages.add(name)
+            continue
+        if not keys:
+            not_ready.append((name, "no code on the wiki page"))
+            continue
+        extra_items.append(WikiStratagem(name, "", category, keys, icon_url))
+        if args.delay > 0:
+            time.sleep(args.delay)
+
+    by_name = {item.name: item for item in ready_table}
+    for item in extra_items:
+        by_name.setdefault(item.name, item)
+    wiki = list(by_name.values())
+
+    print(f"Wiki: {len(wiki)} stratagems, {len(category_names)} pages in the category")
 
     # Codes for stratagems already in the app.
     for item in wiki:
@@ -485,8 +689,6 @@ def main(argv: list[str] | None = None) -> int:
         # Drop entries that are no longer on the wiki.
         wiki_names = {item.name for item in wiki}
         manifest = {name: url for name, url in manifest.items() if name in wiki_names}
-        if not args.check:
-            save_manifest(manifest_path, manifest)
 
     # README count.
     total = sum(len(items) for items in data.values())
@@ -518,6 +720,9 @@ def main(argv: list[str] | None = None) -> int:
     if json_changed:
         print("stratagems.json: changes found")
 
+    if not args.check:
+        save_state(manifest_path, manifest, ignored_pages)
+
     # Summary.
     print()
     if new_items:
@@ -526,6 +731,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  + {item.name}  [{item.category}]  {item.keys}")
     else:
         print("New: 0")
+
+    if not_ready:
+        print(f"\nNot ready yet ({len(not_ready)}):")
+        for name, reason in not_ready:
+            print(f"  - {name}: {reason}")
 
     if code_changes:
         print(f"\nCodes updated ({len(code_changes)}):")
@@ -538,7 +748,9 @@ def main(argv: list[str] | None = None) -> int:
         for name in icon_downloads:
             print(f"  - {name}")
 
-    removed = sorted(existing_names - {item.name for item in wiki})
+    removed = sorted(
+        existing_names - (table_names | navbox_names | set(category_names))
+    )
     if removed:
         print(f"\nWarning: {len(removed)} stratagems in the app are no longer "
               "on the wiki (kept):")

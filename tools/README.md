@@ -1,14 +1,16 @@
 # Stratagem data updater
 
-This script keeps the Stratagem Deck data current by reading the stratagem table on [helldivers.wiki.gg](https://helldivers.wiki.gg/wiki/Stratagems). It lives in `tools/`, inside the repository.
+This script keeps the Stratagem Deck data current by reading the stratagem pages on [helldivers.wiki.gg](https://helldivers.wiki.gg/wiki/Stratagems). It lives in `tools/`, inside the repository.
 
 ## What it does
 
-- Adds stratagems that appear on the wiki but are missing from the app to `stratagems.json`, along with their code and short name.
+- Finds stratagems that are on the wiki but missing from the app, whether they appear in the table, the navbox or only in the category.
+- Adds them to `stratagems.json` with their code and short name.
 - Fixes codes that have changed.
 - Downloads missing SVGs into `Resources/Raw/icons`.
 - Notices when the wiki replaces an SVG by comparing the hash in the URL, then downloads it again.
 - Updates the stratagem count in the root `README.md`.
+- Reports pages that exist but do not have a code or SVG yet, so upcoming stratagems show up before release.
 - Warns about stratagems that are in the app but no longer on the wiki. It does not delete anything.
 
 It uses only the Python standard library, so there is nothing to install.
@@ -45,4 +47,4 @@ On Windows Task Scheduler, create a task that runs `update-stratagems.bat` as of
 
 ## State file
 
-`icon_sources.json` stores the URL each icon came from. You do not need to edit it. It lets the script notice when the wiki replaces an SVG without downloading every icon on each run.
+`icon_sources.json` stores the URL each icon came from and the wiki pages the script already checked that are not stratagems. You do not need to edit it. It lets the script notice when the wiki replaces an SVG and keeps it from fetching the same non-stratagem pages on every run.

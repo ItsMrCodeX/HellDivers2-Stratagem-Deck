@@ -120,5 +120,12 @@
     "Tactical Video Camera": "https://helldivers.wiki.gg/images/Tactical_Video_Camera_Stratagem_Icon_Background.svg?5dd24d",
     "Tectonic Drill": "https://helldivers.wiki.gg/images/Drill_Stratagem_Icon_Background.svg?4379f7",
     "Upload Data": "https://helldivers.wiki.gg/images/Upload_Data_Stratagem_Icon_Background.svg?a4a565"
-  }
+  },
+  "ignored_pages": [
+    "Equipment Traits",
+    "Rapid Acquisition",
+    "Seize Industrial Complex",
+    "Spread Democracy",
+    "Stratagems"
+  ]
 }

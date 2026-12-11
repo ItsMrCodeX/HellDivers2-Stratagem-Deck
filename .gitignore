@@ -30,3 +30,4 @@ tmp/
 graphify-out/*
 extra-files/
 agents.md
+__pycache__/
