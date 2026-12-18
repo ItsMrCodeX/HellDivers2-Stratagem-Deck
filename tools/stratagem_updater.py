@@ -5,10 +5,11 @@ Keeps the Stratagem Deck data in sync with helldivers.wiki.gg.
 What it does:
   - Finds stratagems across the wiki table, the navbox and Category:Stratagems.
   - Adds the missing ones to stratagems.json with their code and short name.
+  - Moves stratagems when their category changes.
   - Fixes codes that changed.
   - Downloads missing SVGs and icons the wiki replaced.
   - Updates the stratagem count in the README.
-  - Reports pages that do not have a code or icon yet.
+  - Reports pages that do not have a code or icon yet, and pages with an unknown category.
 
 The script lives in tools/ and only writes when it runs without --check.
 
@@ -56,6 +57,7 @@ SECTION_CATEGORY = {
     "Eagle Strikes": "Offensive: Eagle",
     "Support Weapons": "Supply: Support Weapons",
     "Backpacks": "Supply: Backpacks",
+    "Utility": "Supply: Utility",
     "Vehicles": "Supply: Vehicles",
     "Sentries": "Defensive",
     "Emplacements": "Defensive",
@@ -78,6 +80,7 @@ NAVBOX_CATEGORY = {
     "Emplacement": "Defensive",
     "Sentry": "Defensive",
     "Backpack": "Supply: Backpacks",
+    "Utility": "Supply: Utility",
     "Vehicle": "Supply: Vehicles",
     "Mission": "Mission",
 }
@@ -89,6 +92,7 @@ PAGE_CATEGORY = {
     "Emplacement Stratagems": "Defensive",
     "Sentry Stratagems": "Defensive",
     "Backpack Stratagems": "Supply: Backpacks",
+    "Utility Stratagems": "Supply: Utility",
     "Vehicle Stratagems": "Supply: Vehicles",
     "Mission Stratagems": "Mission",
 }
@@ -244,8 +248,10 @@ def parse_category(page: str) -> list[str]:
     return names
 
 
-def parse_page(page: str) -> tuple[str, str | None, str | None]:
-    """Reads the code, icon and category from a single stratagem page."""
+def parse_page(
+    page: str,
+) -> tuple[str, str | None, str | None, list[str]]:
+    """Reads the code, icon and categories from a single stratagem page."""
     marker = page.find("Stratagem Code")
     keys = ""
     if marker != -1:
@@ -265,14 +271,17 @@ def parse_page(page: str) -> tuple[str, str | None, str | None]:
             icon_url = urljoin(WIKI_BASE, src)
             break
 
-    category = None
+    categories: list[str] = []
     for match in re.finditer(r"Category:([A-Za-z_ ]+Stratagems)", page):
         name = match.group(1).replace("_", " ")
-        if name in PAGE_CATEGORY:
-            category = PAGE_CATEGORY[name]
-            break
+        if name not in categories:
+            categories.append(name)
 
-    return keys, icon_url, category
+    category = next(
+        (PAGE_CATEGORY[name] for name in categories if name in PAGE_CATEGORY),
+        None,
+    )
+    return keys, icon_url, category, categories
 
 
 def page_url(name: str) -> str:
@@ -518,6 +527,7 @@ def main(argv: list[str] | None = None) -> int:
     icon_errors: list[str] = []
     category_changes: list[tuple[str, str, str]] = []
     not_ready: list[tuple[str, str]] = []
+    unknown_categories: list[tuple[str, str]] = []
 
     existing_names = {name for items in data.values() for name in items}
     table_names = {item.name for item in table_items}
@@ -544,9 +554,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    page_cache: dict[str, tuple[str, str | None, str | None]] = {}
+    page_cache: dict[str, tuple[str, str | None, str | None, list[str]]] = {}
 
-    def inspect_page(name: str) -> tuple[str, str | None, str | None]:
+    def inspect_page(
+        name: str,
+    ) -> tuple[str, str | None, str | None, list[str]]:
         if name not in page_cache:
             html = fetch_bytes(page_url(name)).decode("utf-8", errors="replace")
             page_cache[name] = parse_page(html)
@@ -564,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
         if item.name in ready_table_names or item.name in existing_names:
             continue
         try:
-            keys, icon_url, category = inspect_page(item.name)
+            keys, icon_url, category, _ = inspect_page(item.name)
         except Exception as exc:
             not_ready.append((item.name, f"could not read the page: {exc}"))
             continue
@@ -590,12 +602,19 @@ def main(argv: list[str] | None = None) -> int:
         if name in ignored_pages:
             continue
         try:
-            keys, icon_url, category = inspect_page(name)
+            keys, icon_url, category, page_categories = inspect_page(name)
         except Exception as exc:
             not_ready.append((name, f"could not read the page: {exc}"))
             continue
         if not category:
-            ignored_pages.add(name)
+            specific = [
+                value for value in page_categories
+                if value not in ("Stratagems", "Warbond Stratagems")
+            ]
+            if keys and specific:
+                unknown_categories.append((name, specific[0]))
+            else:
+                ignored_pages.add(name)
             continue
         if not keys:
             not_ready.append((name, "no code on the wiki page"))
@@ -608,6 +627,7 @@ def main(argv: list[str] | None = None) -> int:
     for item in extra_items:
         by_name.setdefault(item.name, item)
     wiki = list(by_name.values())
+    ignored_pages -= {item.name for item in wiki}
 
     print(f"Wiki: {len(wiki)} stratagems, {len(category_names)} pages in the category")
 
@@ -618,6 +638,13 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if current_category != item.category:
             category_changes.append((item.name, current_category, item.category))
+            if not args.check:
+                entry = data[current_category].pop(item.name)
+                if item.category not in data:
+                    data[item.category] = {}
+                    warnings.append(f"created category: {item.category}")
+                data[item.category][item.name] = entry
+                current_category = item.category
 
         entry = data[current_category][item.name]
         old_keys = entry.get("keys", "")
@@ -634,10 +661,9 @@ def main(argv: list[str] | None = None) -> int:
             icon_errors.append(f"{item.name}: the wiki shows no code")
             continue
         if item.category not in data:
-            icon_errors.append(
-                f"{item.name}: category '{item.category}' is missing from the JSON"
-            )
-            continue
+            if not args.check:
+                data[item.category] = {}
+                warnings.append(f"created category: {item.category}")
 
         new_items.append(item)
         if not args.check:
@@ -737,6 +763,11 @@ def main(argv: list[str] | None = None) -> int:
         for name, reason in not_ready:
             print(f"  - {name}: {reason}")
 
+    if unknown_categories:
+        print(f"\nUnknown category ({len(unknown_categories)}):")
+        for name, category_name in unknown_categories:
+            print(f"  - {name}: new category '{category_name}'")
+
     if code_changes:
         print(f"\nCodes updated ({len(code_changes)}):")
         for name, old, new in code_changes:
@@ -774,7 +805,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {error}")
 
     pending = bool(
-        new_items or code_changes or icon_downloads or readme_changed or json_changed
+        new_items
+        or code_changes
+        or category_changes
+        or icon_downloads
+        or readme_changed
+        or json_changed
     )
 
     print()

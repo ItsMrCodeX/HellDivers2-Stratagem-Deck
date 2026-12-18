@@ -24,6 +24,7 @@ public class SessionService
     public event Action? OnDataLoaded;
     public event Action? OnConnectedChanged;
     public event Action? OnLoadoutChanged;
+    public event Action? OnPriorityIconsLoaded;
     public event Action? OnIconsLoaded;
 
     public SessionService(
@@ -88,7 +89,21 @@ public class SessionService
         {
             if (_iconsLoaded) return;
 
-            await _dataService.LoadIconsAsync();
+            await _dataService.LoadIconsAsync(
+                priority: Slots
+                    .Select(s => s.SelectedStratagem)
+                    .Where(s => s != null)
+                    .Cast<Stratagem>()
+                    .Concat(Slots.SelectMany(s => s.MissionStrats))
+                    .Distinct()
+                    .ToList(),
+                onPriorityLoaded: () =>
+                {
+                    if (MainThread.IsMainThread)
+                        OnPriorityIconsLoaded?.Invoke();
+                    else
+                        MainThread.BeginInvokeOnMainThread(() => OnPriorityIconsLoaded?.Invoke());
+                });
             _iconsLoaded = true;
         }
         catch (Exception ex)

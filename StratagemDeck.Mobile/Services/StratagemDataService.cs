@@ -52,23 +52,53 @@ public class StratagemDataService
         }
     }
 
-    public async Task LoadIconsAsync()
+    public async Task LoadIconsAsync(
+        IEnumerable<Stratagem>? priority = null,
+        Action? onPriorityLoaded = null)
     {
         Directory.CreateDirectory(CacheDir);
 
-        var strats = _byCategory.Values.SelectMany(x => x).ToList();
-        if (strats.Count == 0) return;
+        var all = _byCategory.Values.SelectMany(x => x).ToList();
+        if (all.Count == 0) return;
 
-        var results = new (Stratagem Item, ImageSource? Icon)[strats.Count];
+        var prioritySet = priority != null
+            ? new HashSet<Stratagem>(priority)
+            : new HashSet<Stratagem>();
+        var priorityStrats = all.Where(prioritySet.Contains).ToList();
+        var rest = all.Where(s => !prioritySet.Contains(s)).ToList();
         var parallelism = Math.Clamp(Environment.ProcessorCount, 2, 4);
 
+        if (priorityStrats.Count > 0)
+        {
+            var first = new (Stratagem Item, ImageSource? Icon)[priorityStrats.Count];
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, priorityStrats.Count),
+                new ParallelOptions { MaxDegreeOfParallelism = parallelism },
+                async (index, _) =>
+                {
+                    first[index] = (priorityStrats[index], await LoadIconAsync(priorityStrats[index]));
+                });
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                foreach (var (item, icon) in first)
+                    item.IconSource = icon;
+                try { onPriorityLoaded?.Invoke(); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Priority icon callback failed: {ex}"); }
+            });
+        }
+
+        if (rest.Count == 0) return;
+
+        var results = new (Stratagem Item, ImageSource? Icon)[rest.Count];
+
         await Parallel.ForEachAsync(
-            Enumerable.Range(0, strats.Count),
+            Enumerable.Range(0, rest.Count),
             new ParallelOptions { MaxDegreeOfParallelism = parallelism },
             async (index, _) =>
             {
-                var source = await LoadIconAsync(strats[index]);
-                results[index] = (strats[index], source);
+                var source = await LoadIconAsync(rest[index]);
+                results[index] = (rest[index], source);
             });
 
         // Single UI pass: assigning icons one by one on the main thread dropped frames

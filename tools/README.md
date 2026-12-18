@@ -6,11 +6,13 @@ This script keeps the Stratagem Deck data current by reading the stratagem pages
 
 - Finds stratagems that are on the wiki but missing from the app, whether they appear in the table, the navbox or only in the category.
 - Adds them to `stratagems.json` with their code and short name.
+- Moves stratagems when the wiki reclassifies them, and creates the category if it is new.
 - Fixes codes that have changed.
 - Downloads missing SVGs into `Resources/Raw/icons`.
 - Notices when the wiki replaces an SVG by comparing the hash in the URL, then downloads it again.
 - Updates the stratagem count in the root `README.md`.
-- Reports pages that exist but do not have a code or SVG yet, so upcoming stratagems show up before release.
+- Reports pages that do not have a code or SVG yet, so upcoming stratagems show up before release.
+- Reports pages whose category is not mapped yet instead of ignoring them.
 - Warns about stratagems that are in the app but no longer on the wiki. It does not delete anything.
 
 It uses only the Python standard library, so there is nothing to install.

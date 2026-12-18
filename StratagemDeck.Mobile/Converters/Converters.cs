@@ -23,6 +23,7 @@ public class CategoryToColorConverter : IValueConverter
         ["Offensive: Eagle"] = Color.FromArgb("#30363D"),
         ["Supply: Support Weapons"] = Color.FromArgb("#21262D"),
         ["Supply: Backpacks"] = Color.FromArgb("#21262D"),
+        ["Supply: Utility"] = Color.FromArgb("#21262D"),
         ["Supply: Vehicles"] = Color.FromArgb("#21262D"),
         ["Defensive"] = Color.FromArgb("#1C2128"),
         ["Mission"] = Color.FromArgb("#21262D"),

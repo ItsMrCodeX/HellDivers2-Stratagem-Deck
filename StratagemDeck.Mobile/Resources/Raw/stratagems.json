@@ -108,14 +108,6 @@
       "keys": "down left up left up up",
       "shortName": "Belt-Fed Grenade Launcher"
     },
-    "B/MD C4 Pack": {
-      "keys": "down right up up right up",
-      "shortName": "C4 Pack"
-    },
-    "MS-11 Solo Silo": {
-      "keys": "down up right down down",
-      "shortName": "Solo Silo"
-    },
     "B/FLAM-80 Cremator": {
       "keys": "down down right down up up",
       "shortName": "Cremator"
@@ -139,6 +131,10 @@
     "LAS-44 Nova": {
       "keys": "down left right down down",
       "shortName": "Nova"
+    },
+    "DI-2 Shield Piercer": {
+      "keys": "down up left right down up",
+      "shortName": "Shield Piercer"
     }
   },
   "Offensive: Orbital": {
@@ -359,6 +355,20 @@
     "LIFT-182 Warp Pack": {
       "keys": "down left right down left right",
       "shortName": "Warp Pack"
+    }
+  },
+  "Supply: Utility": {
+    "B/MD C4 Pack": {
+      "keys": "down right up up right up",
+      "shortName": "C4 Pack"
+    },
+    "BOM-30 Stone Burner": {
+      "keys": "down right up down down",
+      "shortName": "Stone Burner"
+    },
+    "MS-11 Solo Silo": {
+      "keys": "down up right down down",
+      "shortName": "Solo Silo"
     }
   },
   "Supply: Vehicles": {

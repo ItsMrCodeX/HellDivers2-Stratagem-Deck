@@ -116,6 +116,7 @@ public class GameViewModel : INotifyPropertyChanged
         {
             NotifySlotsChanged();
         };
+        _session.OnPriorityIconsLoaded += NotifySlotsChanged;
         _session.OnIconsLoaded += () =>
         {
             NotifySlotsChanged();
@@ -129,6 +130,7 @@ public class GameViewModel : INotifyPropertyChanged
     public async Task InitializeAsync()
     {
         await _session.InitializeAsync();
+        NotifySlotsChanged();
         Status = _session.IsConnected ? "Connected" : "Not connected";
         _ = _session.EnsureIconsLoadedAsync();
     }

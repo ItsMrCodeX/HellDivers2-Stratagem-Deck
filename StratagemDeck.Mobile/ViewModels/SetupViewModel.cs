@@ -163,6 +163,7 @@ public class SetupViewModel : INotifyPropertyChanged
         OpenSearchCommand = new Command(OnOpenSearch);
         CloseSearchCommand = new Command(OnCloseSearch);
 
+        _session.OnPriorityIconsLoaded += NotifySlotsChanged;
         _session.OnIconsLoaded += NotifySlotsChanged;
     }
 
@@ -173,6 +174,7 @@ public class SetupViewModel : INotifyPropertyChanged
             OnCloseSearch();
 
         await _session.InitializeAsync();
+        NotifySlotsChanged();
         await _session.EnsureIconsLoadedAsync();
     }
 

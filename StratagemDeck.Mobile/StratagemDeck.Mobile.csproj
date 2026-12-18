@@ -102,9 +102,10 @@
 		      StandardOutputImportance="low"
 		      StandardErrorImportance="high" />
 		<ItemGroup>
-			<MauiAsset Include="Resources\Raw\icons\*.svg"
-			           Exclude="@(MauiAsset)"
-			           LogicalName="icons\%(Filename)%(Extension)" />
+			<_NewStratagemIcon Include="Resources\Raw\icons\*.svg"
+			                   Exclude="@(MauiAsset)" />
+			<MauiAsset Include="@(_NewStratagemIcon)"
+			           LogicalName="icons\%(_NewStratagemIcon.Filename)%(_NewStratagemIcon.Extension)" />
 		</ItemGroup>
 	</Target>
 

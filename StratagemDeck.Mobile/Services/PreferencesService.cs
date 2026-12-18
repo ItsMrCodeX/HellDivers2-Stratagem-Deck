@@ -89,7 +89,8 @@ public class PreferencesService
                 if (s.StratagemName != null)
                 {
                     slot.SelectedStratagem = all.FirstOrDefault(
-                        x => x.Name == s.StratagemName && x.Category == s.Category);
+                        x => x.Name == s.StratagemName && x.Category == s.Category)
+                        ?? all.FirstOrDefault(x => x.Name == s.StratagemName);
                 }
 
                 if (s.MissionStratagemNames.Count > 0)
@@ -99,7 +100,8 @@ public class PreferencesService
                         var cat = i < s.MissionStratagemCategories.Count
                             ? s.MissionStratagemCategories[i] : null;
                         var found = all.FirstOrDefault(
-                            x => x.Name == s.MissionStratagemNames[i] && x.Category == cat);
+                            x => x.Name == s.MissionStratagemNames[i] && x.Category == cat)
+                            ?? all.FirstOrDefault(x => x.Name == s.MissionStratagemNames[i]);
                         if (found != null)
                             slot.MissionStrats.Add(found);
                     }
