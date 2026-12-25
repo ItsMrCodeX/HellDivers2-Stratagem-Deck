@@ -102,7 +102,7 @@ HellDivers2-Stratagem-Deck/
 │   ├── ViewModels/
 │   ├── Services/                      # UDP, discovery, session, preferences, swipe watcher
 │   └── Resources/Raw/
-│       ├── stratagems.json            # 121 stratagems with keys and short names
+│       ├── stratagems.json            # 124 stratagems with keys and short names
 │       └── icons/                     # SVG icons
 ├── tools/                             # wiki updater, runs before mobile builds
 ├── README.md

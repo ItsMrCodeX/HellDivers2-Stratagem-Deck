@@ -229,6 +229,16 @@
       "shortName": "Eagle Fly By"
     }
   },
+  "Offensive: Buzzard": {
+    "Buzzard Mini-Nuke Strike": {
+      "keys": "up left down down up up",
+      "shortName": "Buzzard Mini-Nuke Strike"
+    },
+    "Buzzard Napalm Barrage": {
+      "keys": "up left left right down down",
+      "shortName": "Buzzard Napalm Barrage"
+    }
+  },
   "Defensive": {
     "MD-6 Anti-Personnel Minefield": {
       "keys": "down left up right",
@@ -497,6 +507,10 @@
     "Orbital Illumination Flare": {
       "keys": "right right left left",
       "shortName": "Orbital Illumination Flare"
+    },
+    "Buzzard Rearm": {
+      "keys": "up left down right up up",
+      "shortName": "Buzzard Rearm"
     }
   }
 }

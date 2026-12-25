@@ -1,7 +1,7 @@
 {
   "version": 1,
   "icons": {
-    "40-K Meltagun": "https://helldivers.wiki.gg/images/Meltagun_Stratagem_Icon_Background.svg?c412fb",
+    "40-K Meltagun": "https://helldivers.wiki.gg/images/Meltagun_Stratagem_Icon_Background.svg?605823",
     "A/AC-8 Autocannon Sentry": "https://helldivers.wiki.gg/images/Autocannon_Sentry_Stratagem_Icon_Background.svg?428b69",
     "A/ARC-3 Tesla Tower": "https://helldivers.wiki.gg/images/Tesla_Tower_Stratagem_Icon_Background.svg?a40a2e",
     "A/FLAM-40 Flame Sentry": "https://helldivers.wiki.gg/images/Flame_Sentry_Stratagem_Icon_Background.svg?9214db",
@@ -28,6 +28,9 @@
     "B/FLAM-80 Cremator": "https://helldivers.wiki.gg/images/Cremator_Stratagem_Icon_Background.svg?ce54a7",
     "B/MD C4 Pack": "https://helldivers.wiki.gg/images/C4_Pack_Stratagem_Icon_Background.svg?bfb8f2",
     "BOM-30 Stone Burner": "https://helldivers.wiki.gg/images/Stone_Burner_Stratagem_Icon_Background.svg?81341a",
+    "Buzzard Mini-Nuke Strike": "https://helldivers.wiki.gg/images/Buzzard_Mini-Nuke_Strike_Stratagem_Icon_Background.svg?1b940e",
+    "Buzzard Napalm Barrage": "https://helldivers.wiki.gg/images/Buzzard_Napalm_Barrage_Stratagem_Icon_Background.svg?8abcf3",
+    "Buzzard Rearm": "https://helldivers.wiki.gg/images/Buzzard_Rearm_Stratagem_Icon_Background.svg?307e13",
     "CQC-1 One True Flag": "https://helldivers.wiki.gg/images/One_True_Flag_Stratagem_Icon_Background.svg?e919be",
     "CQC-20 Breaching Hammer": "https://helldivers.wiki.gg/images/Breaching_Hammer_Stratagem_Icon_Background.svg?65dd9b",
     "CQC-9 Defoliation Tool": "https://helldivers.wiki.gg/images/Defoliation_Tool_Stratagem_Icon_Background.svg?418556",
@@ -49,7 +52,7 @@
     "Eagle 500kg Bomb": "https://helldivers.wiki.gg/images/Eagle_500kg_Bomb_Stratagem_Icon_Background.svg?48a0f3",
     "Eagle Airstrike": "https://helldivers.wiki.gg/images/Eagle_Airstrike_Stratagem_Icon_Background.svg?b497fe",
     "Eagle Cluster Bomb": "https://helldivers.wiki.gg/images/Eagle_Cluster_Bomb_Stratagem_Icon_Background.svg?b730d4",
-    "Eagle Fly By": "https://helldivers.wiki.gg/images/Eagle_Stratagem_Fallback_Icon_Background.svg?906dd7",
+    "Eagle Fly By": "https://helldivers.wiki.gg/images/Eagle_Flyby_Stratagem_Icon_Background.svg?dbb99b",
     "Eagle Gas Airstrike": "https://helldivers.wiki.gg/images/Eagle_Gas_Airstrike_Stratagem_Icon_Background.svg?e47dc1",
     "Eagle Napalm Airstrike": "https://helldivers.wiki.gg/images/Eagle_Napalm_Airstrike_Stratagem_Icon_Background.svg?735c8b",
     "Eagle Rearm": "https://helldivers.wiki.gg/images/Eagle_Rearm_Stratagem_Icon_Background.svg?ddcd30",

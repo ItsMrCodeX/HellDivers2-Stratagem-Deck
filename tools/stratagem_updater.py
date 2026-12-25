@@ -55,6 +55,7 @@ DEFAULT_MANIFEST = Path(__file__).resolve().parent / "icon_sources.json"
 SECTION_CATEGORY = {
     "Orbital Strikes": "Offensive: Orbital",
     "Eagle Strikes": "Offensive: Eagle",
+    "Buzzard Strikes": "Offensive: Buzzard",
     "Support Weapons": "Supply: Support Weapons",
     "Backpacks": "Supply: Backpacks",
     "Utility": "Supply: Utility",
@@ -77,6 +78,7 @@ NAVBOX_CATEGORY = {
     "Support Weapons": "Supply: Support Weapons",
     "Orbital": "Offensive: Orbital",
     "Eagle": "Offensive: Eagle",
+    "Buzzard": "Offensive: Buzzard",
     "Emplacement": "Defensive",
     "Sentry": "Defensive",
     "Backpack": "Supply: Backpacks",
@@ -89,6 +91,7 @@ PAGE_CATEGORY = {
     "Support Weapon Stratagems": "Supply: Support Weapons",
     "Orbital Stratagems": "Offensive: Orbital",
     "Eagle Stratagems": "Offensive: Eagle",
+    "Buzzard Stratagems": "Offensive: Buzzard",
     "Emplacement Stratagems": "Defensive",
     "Sentry Stratagems": "Defensive",
     "Backpack Stratagems": "Supply: Backpacks",

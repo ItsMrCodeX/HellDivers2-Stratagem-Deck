@@ -21,6 +21,7 @@ public class CategoryToColorConverter : IValueConverter
     {
         ["Offensive: Orbital"] = Color.FromArgb("#30363D"),
         ["Offensive: Eagle"] = Color.FromArgb("#30363D"),
+        ["Offensive: Buzzard"] = Color.FromArgb("#30363D"),
         ["Supply: Support Weapons"] = Color.FromArgb("#21262D"),
         ["Supply: Backpacks"] = Color.FromArgb("#21262D"),
         ["Supply: Utility"] = Color.FromArgb("#21262D"),

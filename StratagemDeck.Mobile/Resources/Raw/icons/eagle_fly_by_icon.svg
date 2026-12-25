@@ -2,14 +2,9 @@
   <desc>Traced by Dogo314</desc>
   <g transform="translate(-276 -306)">
     <path style="fill:none" d="M276 306h256v256H276z"/>
-    <clipPath id="a">
-      <path d="M276 306h256v256H276z"/>
-    </clipPath>
-    <g clip-path="url(#a)">
       <path style="fill:#190301" transform="translate(0 306)" d="M276 0h256v256H276z"/>
-      <path d="M364 418h-40l-12-12 48-16 16-48 12 12v22.5h-7.314L364 393.186zm54.388-41.5L433 342l27 15v112l29 29 7 28-28-7-29-29h-17v-19.814L413.814 462l5.186-5.186v-2.469l25-20v-41.159L427.314 376.5zM384 490h-57l-15-27 85-36v4.776l-10 7.826v17.212l5.186 5.186-8.186 8.186z" style="fill:#dc6455"/>
-      <path d="m126 149 4 4v14l-4 4h-14l-4-4v-14l4-4zm8-44V86l-4-4h-20l-4 4v10l-4 4H92l-4-4V76l12-12h40l12 12v34l-25 20v3l-4 4h-8l-4-4v-10z" style="fill:#ffe" transform="translate(284 320.5)"/>
+      <path d="M439 490H327l-15-27 85-36 36-85 27 15v112l29 29 7 28-28-7zm-79-100 16-48 12 12v64h-64l-12-12z" style="fill:#dc6455"/>
+      <path d="M2915 539h10l43.175 43.175-2.5 7.5-7.5 2.5L2915 549zm58.409 27.476L2946 539h12l18.425 18.425zm55.372-.695L3002 539h12l18.053 19.056zm-86.305 31.628-9.051 3.016L2915 582v-12zm-.695 55.372-7.725 3.272L2915 638v-12z" style="fill:#ffe" transform="translate(-2612 -206)"/>
       <path d="M276 15V0h256v15zM518 .82H290v13.36h228z" style="fill:#dc6455" transform="matrix(1 0 0 17.06667 0 306)"/>
-    </g>
   </g>
 </svg>
